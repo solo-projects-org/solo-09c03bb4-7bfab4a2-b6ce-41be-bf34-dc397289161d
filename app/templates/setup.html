@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>为 <span class="mono">{{ filename }}</span> 选择汇总页与可改重量格</h2>
+  <form method="post" action="{{ url_for('do_analyze', job_id=job_id) }}">
+    <p><label>汇总页（导出时完整保留该页）
+      <select name="summary_sheet" required>
+        {% for s in sheets %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+      </select>
+    </label></p>
+    <p><label>可改的重量格（每行一个，支持 <code>A1</code>、<code>Sheet1!B2</code> 写法，多个汇总项可指向同一格）
+      <textarea name="weight_cells" rows="6"
+        placeholder="例如（默认取所选汇总页）：&#10;C2&#10;C3&#10;或跨页：明细!E2"
+        style="width:100%;padding:8px;font-family:ui-monospace,monospace;font-size:13px;"></textarea>
+    </label></p>
+    <button type="submit">开始分析</button>
+    <a class="btn secondary" href="{{ url_for('index') }}">返回</a>
+  </form>
+  <p class="muted">重量格必须是数值格，不能是公式或文本；分析后会展示完整问题清单。</p>
+</div>
+{% endblock %}

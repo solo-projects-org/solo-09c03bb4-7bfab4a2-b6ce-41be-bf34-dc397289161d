@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>重算结果（无 JS 时的备用页面）</h2>
+  <table>
+    <tr><th>单元格</th><th>重算后数值</th></tr>
+    {% for key, val in payload.results.items() %}
+    <tr><td class="mono">{{ key }}</td><td class="num mono">{{ val }}</td></tr>
+    {% endfor %}
+  </table>
+  <p style="margin-top:14px;">
+    <a class="btn" href="{{ url_for('job_view', job_id=job_id) }}">返回任务页导出</a>
+  </p>
+</div>
+{% endblock %}

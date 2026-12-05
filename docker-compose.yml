@@ -1,0 +1,20 @@
+services:
+  web:
+    build: .
+    image: fabric-roll-recalc:latest
+    container_name: fabric-roll-recalc
+    ports:
+      - "8000:8000"
+    environment:
+      # 生产部署请改成固定随机串
+      APP_SECRET: "change-me-in-production"
+      APP_RUNTIME: "/app/runtime"
+    volumes:
+      # 上传文件、任务、导出结果持久化到宿主机，便于核对与清理
+      - ./runtime:/app/runtime
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

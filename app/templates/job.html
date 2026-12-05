@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>任务 {{ job_id }} ｜ 汇总页：{{ r.summary_sheet }}</h2>
+  <p class="muted">源文件路径：<span class="mono">{{ r.source_path }}</span></p>
+  {% if blocked %}
+    <p><span class="badge bad">存在阻断性问题（{{ r.problems|length }} 项），本次导出已退回</span></p>
+  {% else %}
+    <p><span class="badge ok">校验通过，可修改重量并重算导出</span></p>
+  {% endif %}
+</div>
+
+{% if r.problems %}
+<div class="card">
+  <h2>问题清单（位置 / 类型 / 说明）</h2>
+  <table>
+    <tr><th>位置</th><th>类型</th><th>说明</th><th>循环链路</th></tr>
+    {% for p in r.problems %}
+    <tr>
+      <td class="mono">{{ p.location }}</td>
+      <td>{{ kind_label.get(p.kind, p.kind) }}</td>
+      <td>{{ p.message }}</td>
+      <td class="mono">{% if p.cycle %}{{ p.cycle | join(' → ') }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if not blocked %}
+<div class="card">
+  <h2>复称改重量</h2>
+  <form id="recalc-form" method="post" action="{{ url_for('do_recalc', job_id=job_id) }}">
+    <table>
+      <tr><th>重量格</th><th>原重量</th><th>新重量</th></tr>
+      {% for w in weights %}
+      <tr>
+        <td class="mono">{{ w.key }}</td>
+        <td class="num mono">{{ w.current }}</td>
+        <td><input type="number" step="any" min="0" name="w_{{ w.key }}"
+                   value="{{ w.current }}" data-weight="{{ w.key }}"></td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p style="margin-top:14px;">
+      <button type="submit" id="recalc-btn">重算（页面联动预览）</button>
+    </p>
+  </form>
+</div>
+
+<div class="card">
+  <h2>随重量联动的公式（克重等）</h2>
+  <table>
+    <tr><th>单元格</th><th>原公式</th><th>原值</th><th>重算后</th></tr>
+    <tbody id="affected-body">
+    {% for a in affected %}
+    <tr data-cell="{{ a.key }}">
+      <td class="mono">{{ a.key }}</td>
+      <td class="mono">{{ a.formula }}</td>
+      <td class="num mono old">{{ a.current }}</td>
+      <td class="num mono new" id="new-{{ a.key }}">{{ a.current }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">仅列出依赖重量格的公式；其他跨页引用在导出时折成源簿已算好的数值。</p>
+</div>
+
+<div class="card">
+  <h2>导出精简 XLSX</h2>
+  <p>导出文件只含汇总页与重算所需的支撑格；随重量变化的公式保留并继续联动，
+     其余跨页引用带出重新算过的值；工作簿设置为打开时自动重算。</p>
+  <form method="post" action="{{ url_for('do_export', job_id=job_id) }}">
+    {% for w in weights %}
+    <input type="hidden" name="w_{{ w.key }}" value="{{ w.current }}" data-exp-weight="{{ w.key }}">
+    {% endfor %}
+    <button type="submit">导出 XLSX</button>
+  </form>
+</div>
+
+<script>
+const initial = {{ initial | safe }};
+function syncExportInputs() {
+  document.querySelectorAll('input[data-weight]').forEach(inp => {
+    const key = inp.dataset.weight;
+    const hidden = document.querySelector(`input[data-exp-weight="${CSS.escape(key)}"]`);
+    if (hidden) hidden.value = inp.value;
+  });
+}
+function fmt(v) {
+  if (v === null || v === undefined) return '';
+  return (Math.round(v * 1e6) / 1e6).toString();
+}
+document.getElementById('recalc-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  syncExportInputs();
+  const btn = document.getElementById('recalc-btn');
+  btn.disabled = true; btn.textContent = '重算中…';
+  try {
+    const fd = new FormData(ev.target);
+    const resp = await fetch(ev.target.action, {
+      method: 'POST', body: fd, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+    if (!resp.ok) { location.reload(); return; }
+    const data = await resp.json();
+    document.querySelectorAll('#affected-body tr').forEach(tr => {
+      const key = tr.dataset.cell;
+      const cell = tr.querySelector('.new');
+      if (key in data.results) cell.textContent = fmt(data.results[key]);
+    });
+  } finally {
+    btn.disabled = false; btn.textContent = '重算（页面联动预览）';
+  }
+});
+document.querySelectorAll('input[data-weight]').forEach(inp => {
+  inp.addEventListener('input', syncExportInputs);
+});
+</script>
+{% endif %}
+{% endblock %}

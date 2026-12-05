@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>1. 上传验收工作簿（.xlsx）</h2>
+  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".xlsx" required
+           style="margin-bottom:12px;">
+    <button type="submit">上传并选择页面</button>
+  </form>
+  <p class="muted">文件仅保存在本机容器的 runtime/ 目录，不会外传。上限 20MB，仅支持 xlsx。</p>
+</div>
+
+<div class="card">
+  <h2>2. 可操作样表（可直接下载练习）</h2>
+  {% if samples %}
+  <table>
+    <tr><th>文件</th><th>用途</th><th></th></tr>
+    <tr><td class="mono">sample_fabric_rolls.xlsx</td>
+        <td>正常样表：汇总页「布卷验收汇总」+ 明细/参数页，含跨页公式与固定参数</td>
+        <td><a class="btn" href="{{ url_for('sample_file', filename='sample_fabric_rolls.xlsx') }}">下载</a></td></tr>
+    <tr><td class="mono">sample_circular.xlsx</td>
+        <td>故障样表：跨页循环引用，应被定位并退回导出</td>
+        <td><a class="btn" href="{{ url_for('sample_file', filename='sample_circular.xlsx') }}">下载</a></td></tr>
+    <tr><td class="mono">sample_broken_link.xlsx</td>
+        <td>故障样表：断链引用，应被定位并退回导出</td>
+        <td><a class="btn" href="{{ url_for('sample_file', filename='sample_broken_link.xlsx') }}">下载</a></td></tr>
+    <tr><td class="mono">sample_unsupported.xlsx</td>
+        <td>故障样表：含 SUM 等不支持的公式，应被定位并退回导出</td>
+        <td><a class="btn" href="{{ url_for('sample_file', filename='sample_unsupported.xlsx') }}">下载</a></td></tr>
+  </table>
+  {% else %}
+  <p class="muted">样表尚未生成，请运行 <code>python3 tools/make_samples.py</code>。</p>
+  {% endif %}
+</div>
+
+{% if jobs %}
+<div class="card">
+  <h2>最近任务</h2>
+  <table>
+    <tr><th>任务</th><th>汇总页</th><th>状态</th><th></th></tr>
+    {% for j in jobs %}
+    <tr>
+      <td class="mono">{{ j.id }}</td><td>{{ j.summary }}</td>
+      <td>{% if j.blocked %}<span class="badge bad">问题 {{ j.problems }} 项，导出已退回</span>
+          {% else %}<span class="badge ok">可重算导出</span>{% endif %}</td>
+      <td><a class="btn" href="{{ url_for('job_view', job_id=j.id) }}">打开</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

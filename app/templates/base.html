@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}布卷复称重算工具{% endblock %}</title>
+  <style>
+    :root { --line:#d9d9d9; --bg:#f5f7fa; --blue:#1f5fa8; --red:#c0392b; --green:#1e7e34; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+           color:#222; background:var(--bg); }
+    header { background:var(--blue); color:#fff; padding:14px 24px; }
+    header a { color:#fff; text-decoration:none; }
+    main { max-width:1080px; margin:24px auto; padding:0 16px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:8px;
+            padding:20px 24px; margin-bottom:20px; }
+    h1 { font-size:20px; margin:0; } h2 { font-size:16px; margin:0 0 12px; }
+    table { border-collapse:collapse; width:100%; font-size:13px; }
+    th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+    th { background:#eef2f7; }
+    input[type=text],input[type=number],select {
+      width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:5px; font-size:13px; }
+    button,.btn { display:inline-block; background:var(--blue); color:#fff; border:0;
+      border-radius:5px; padding:9px 20px; font-size:14px; cursor:pointer; text-decoration:none; }
+    button.secondary { background:#6b7785; }
+    .flash { border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:13px; }
+    .flash.error { background:#fdecea; border:1px solid #f5c6cb; color:var(--red); }
+    .flash.ok { background:#e8f5ec; border:1px solid #b7dfc1; color:var(--green); }
+    .badge { display:inline-block; border-radius:10px; padding:1px 10px; font-size:12px; }
+    .badge.bad { background:#fdecea; color:var(--red); }
+    .badge.ok { background:#e8f5ec; color:var(--green); }
+    .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+    .muted { color:#777; font-size:12px; }
+    .num { text-align:right; }
+    code { background:#f0f2f5; padding:1px 5px; border-radius:3px; }
+  </style>
+</head>
+<body>
+<header><h1><a href="{{ url_for('index') }}">布卷复称 · 离线工作簿重量修改与克重重算</a></h1></header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash {{ category }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

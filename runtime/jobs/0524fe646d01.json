@@ -1,0 +1,275 @@
+{
+ "id": "0524fe646d01",
+ "result": {
+  "source_path": "/workspace/runtime/uploads/0524fe646d01_c.xlsx",
+  "sheet_names": [
+   "布卷验收汇总",
+   "明细"
+  ],
+  "summary_sheet": "布卷验收汇总",
+  "weight_keys": [
+   [
+    "明细",
+    "C2"
+   ]
+  ],
+  "cells": {
+   "布卷验收汇总!A1": {
+    "sheet": "布卷验收汇总",
+    "coord": "A1",
+    "data_type": "s",
+    "formula": null,
+    "value": "卷号",
+    "deps": []
+   },
+   "布卷验收汇总!B1": {
+    "sheet": "布卷验收汇总",
+    "coord": "B1",
+    "data_type": "s",
+    "formula": null,
+    "value": "长度(米)",
+    "deps": []
+   },
+   "布卷验收汇总!C1": {
+    "sheet": "布卷验收汇总",
+    "coord": "C1",
+    "data_type": "s",
+    "formula": null,
+    "value": "总重量(kg)",
+    "deps": []
+   },
+   "布卷验收汇总!D1": {
+    "sheet": "布卷验收汇总",
+    "coord": "D1",
+    "data_type": "s",
+    "formula": null,
+    "value": "克重(g/m²)",
+    "deps": []
+   },
+   "布卷验收汇总!A2": {
+    "sheet": "布卷验收汇总",
+    "coord": "A2",
+    "data_type": "s",
+    "formula": null,
+    "value": "R-001",
+    "deps": []
+   },
+   "布卷验收汇总!B2": {
+    "sheet": "布卷验收汇总",
+    "coord": "B2",
+    "data_type": "f",
+    "formula": "=明细!E2",
+    "value": "=明细!E2",
+    "deps": [
+     "明细!E2"
+    ]
+   },
+   "布卷验收汇总!C2": {
+    "sheet": "布卷验收汇总",
+    "coord": "C2",
+    "data_type": "f",
+    "formula": "=明细!D2",
+    "value": "=明细!D2",
+    "deps": [
+     "明细!D2"
+    ]
+   },
+   "布卷验收汇总!D2": {
+    "sheet": "布卷验收汇总",
+    "coord": "D2",
+    "data_type": "f",
+    "formula": "=明细!F2*1000/明细!E2",
+    "value": "=明细!F2*1000/明细!E2",
+    "deps": [
+     "明细!F2",
+     "明细!E2"
+    ]
+   },
+   "布卷验收汇总!E2": {
+    "sheet": "布卷验收汇总",
+    "coord": "E2",
+    "data_type": "f",
+    "formula": "=D2*1",
+    "value": "=D2*1",
+    "deps": [
+     "布卷验收汇总!D2"
+    ]
+   },
+   "明细!A1": {
+    "sheet": "明细",
+    "coord": "A1",
+    "data_type": "s",
+    "formula": null,
+    "value": "卷号",
+    "deps": []
+   },
+   "明细!B1": {
+    "sheet": "明细",
+    "coord": "B1",
+    "data_type": "s",
+    "formula": null,
+    "value": "皮重(kg)",
+    "deps": []
+   },
+   "明细!C1": {
+    "sheet": "明细",
+    "coord": "C1",
+    "data_type": "s",
+    "formula": null,
+    "value": "毛重(kg)",
+    "deps": []
+   },
+   "明细!D1": {
+    "sheet": "明细",
+    "coord": "D1",
+    "data_type": "s",
+    "formula": null,
+    "value": "净重(kg)",
+    "deps": []
+   },
+   "明细!E1": {
+    "sheet": "明细",
+    "coord": "E1",
+    "data_type": "s",
+    "formula": null,
+    "value": "长度(米)",
+    "deps": []
+   },
+   "明细!F1": {
+    "sheet": "明细",
+    "coord": "F1",
+    "data_type": "s",
+    "formula": null,
+    "value": "循环格",
+    "deps": []
+   },
+   "明细!A2": {
+    "sheet": "明细",
+    "coord": "A2",
+    "data_type": "s",
+    "formula": null,
+    "value": "R-001",
+    "deps": []
+   },
+   "明细!B2": {
+    "sheet": "明细",
+    "coord": "B2",
+    "data_type": "n",
+    "formula": null,
+    "value": 1.2,
+    "deps": []
+   },
+   "明细!C2": {
+    "sheet": "明细",
+    "coord": "C2",
+    "data_type": "n",
+    "formula": null,
+    "value": 25.6,
+    "deps": []
+   },
+   "明细!D2": {
+    "sheet": "明细",
+    "coord": "D2",
+    "data_type": "f",
+    "formula": "=C2-B2",
+    "value": "=C2-B2",
+    "deps": [
+     "明细!C2",
+     "明细!B2"
+    ]
+   },
+   "明细!E2": {
+    "sheet": "明细",
+    "coord": "E2",
+    "data_type": "n",
+    "formula": null,
+    "value": 100,
+    "deps": []
+   },
+   "明细!F2": {
+    "sheet": "明细",
+    "coord": "F2",
+    "data_type": "f",
+    "formula": "=布卷验收汇总!E2+1",
+    "value": "=布卷验收汇总!E2+1",
+    "deps": [
+     "布卷验收汇总!E2"
+    ]
+   }
+  },
+  "required": [
+   "布卷验收汇总!A1",
+   "布卷验收汇总!A2",
+   "布卷验收汇总!B1",
+   "布卷验收汇总!B2",
+   "布卷验收汇总!C1",
+   "布卷验收汇总!C2",
+   "布卷验收汇总!D1",
+   "布卷验收汇总!D2",
+   "布卷验收汇总!E2",
+   "明细!B2",
+   "明细!C2",
+   "明细!D2",
+   "明细!E2",
+   "明细!F2"
+  ],
+  "live": [
+   "布卷验收汇总!C2",
+   "明细!C2",
+   "明细!D2"
+  ],
+  "problems": [
+   {
+    "kind": "circular",
+    "location": "布卷验收汇总!D2",
+    "message": "存在循环引用，无法确定重算顺序",
+    "cycle": [
+     "布卷验收汇总!D2",
+     "明细!F2",
+     "布卷验收汇总!E2",
+     "布卷验收汇总!D2"
+    ]
+   }
+  ],
+  "order": [
+   "布卷验收汇总!B1",
+   "明细!E2",
+   "布卷验收汇总!B2",
+   "布卷验收汇总!E2",
+   "明细!F2",
+   "布卷验收汇总!D2",
+   "布卷验收汇总!C1",
+   "布卷验收汇总!A2",
+   "布卷验收汇总!A1",
+   "明细!C2",
+   "布卷验收汇总!D1",
+   "明细!B2",
+   "明细!D2",
+   "布卷验收汇总!C2"
+  ],
+  "values": {
+   "布卷验收汇总!A1": "卷号",
+   "布卷验收汇总!B1": "长度(米)",
+   "布卷验收汇总!C1": "总重量(kg)",
+   "布卷验收汇总!D1": "克重(g/m²)",
+   "布卷验收汇总!A2": "R-001",
+   "明细!A1": "卷号",
+   "明细!B1": "皮重(kg)",
+   "明细!C1": "毛重(kg)",
+   "明细!D1": "净重(kg)",
+   "明细!E1": "长度(米)",
+   "明细!F1": "循环格",
+   "明细!A2": "R-001",
+   "明细!B2": 1.2,
+   "明细!C2": 25.6,
+   "明细!E2": 100,
+   "布卷验收汇总!B2": 100.0,
+   "明细!D2": 24.400000000000002,
+   "布卷验收汇总!C2": 24.400000000000002
+  },
+  "affected": [
+   "明细!D2",
+   "布卷验收汇总!C2"
+  ]
+ }
+}
