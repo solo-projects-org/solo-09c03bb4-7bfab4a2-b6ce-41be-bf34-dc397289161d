@@ -12,9 +12,14 @@
 
 <div class="card">
   <h2>2. 可操作样表（可直接下载练习）</h2>
-  {% if samples %}
   <table>
     <tr><th>文件</th><th>用途</th><th></th></tr>
+    <tr><td class="mono">sample_template_old.xlsx</td>
+        <td><b>新旧模板对照 · 旧版</b>：供应商旧复称模板（旧模板汇总/旧模板明细/旧模板参数），选 <span class="mono">旧模板汇总</span>，重量格 <span class="mono">旧模板明细!C2,C3,C4</span>，核对克重格 <span class="mono">旧模板汇总!E2</span></td>
+        <td><a class="btn" href="{{ url_for('sample_file', filename='sample_template_old.xlsx') }}">下载</a></td></tr>
+    <tr><td class="mono">sample_template_new.xlsx</td>
+        <td><b>新旧模板对照 · 新版</b>：供应商新复称模板（新模板汇总/新模板记录，参数随行走），选 <span class="mono">新模板汇总</span>，重量格 <span class="mono">新模板记录!B2,B3,B4</span>，核对克重格 <span class="mono">新模板汇总!C2</span>；建议秤档 20000–30000 g、分度 1000 g</td>
+        <td><a class="btn" href="{{ url_for('sample_file', filename='sample_template_new.xlsx') }}">下载</a></td></tr>
     <tr><td class="mono">sample_fabric_rolls.xlsx</td>
         <td>正常样表：汇总页「布卷验收汇总」+ 明细/参数页，含跨页公式与固定参数</td>
         <td><a class="btn" href="{{ url_for('sample_file', filename='sample_fabric_rolls.xlsx') }}">下载</a></td></tr>
@@ -28,9 +33,20 @@
         <td>故障样表：含 SUM 等不支持的公式，应被定位并退回导出</td>
         <td><a class="btn" href="{{ url_for('sample_file', filename='sample_unsupported.xlsx') }}">下载</a></td></tr>
   </table>
-  {% else %}
-  <p class="muted">样表尚未生成，请运行 <code>python3 tools/make_samples.py</code>。</p>
-  {% endif %}
+</div>
+
+<div class="card" style="border-left:4px solid var(--blue);">
+  <h2>3. 供应商换了复称模板？核对同一卷布的克重</h2>
+  <p style="font-size:13px;line-height:1.7;">
+    先分别上传并分析 <code>sample_template_old.xlsx</code> 与 <code>sample_template_new.xlsx</code>（步骤同下），
+    再进入 <a class="btn small" href="{{ url_for('verify_page') }}">新旧模板克重核对</a>：
+    从旧、新两个任务各选一个可改重量格（千克）和一个汇总克重公式格，
+    填写整数克秤量上下限与分度（0–100000 g，分度 &gt; 0）。
+    系统按秤档逐档把克换算成千克注入两边重量格，十进制按精确值运算；
+    每档两边克重一致才通过，否则给出最小异常读数与两边克重/出错格址。
+    核对通过后，在旧任务页试算时把所核重量改成某个通过秤档（如 25 kg＝25000 g）、
+    其余重量保持源簿值，克重项旁会提示可换用哪份新模板；任一任务重新分析后提示自动失效，须重新核对。
+  </p>
 </div>
 
 {% if jobs %}

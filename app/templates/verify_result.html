@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}核对结果 {{ rec.id }} · 布卷复称工具{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>新旧模板克重核对结果
+    {% if rec.passed %}<span class="badge ok">通过：全部 {{ rec.tiers_total }} 档两边克重相等</span>
+    {% else %}<span class="badge bad">未通过：最小异常读数 {{ rec.first_bad_tier_g }} g</span>{% endif %}
+    {% if fresh is defined and not fresh %}<span class="badge warn">记录已失效（任务重新分析过）</span>{% endif %}
+  </h2>
+  <p class="muted">记录号 {{ rec.id }} ｜ 完成时间 {{ rec.created_at }} ｜
+     秤档参数：下限 {{ rec.params.lower_g }} g ／ 上限 {{ rec.params.upper_g }} g ／ 分度 {{ rec.params.step_g }} g
+     ｜ 共 {{ rec.tiers_total }} 档，实际比对 {{ rec.tiers_checked }} 档</p>
+
+  <table>
+    <tr><th></th><th>旧模板任务</th><th>新模板任务</th></tr>
+    <tr>
+      <th>任务</th>
+      <td><a href="{{ url_for('job_view', job_id=rec.old.job_id) }}">{{ rec.old.job_id }}</a><br>
+          <span class="muted">{{ rec.old.filename }}</span></td>
+      <td><a href="{{ url_for('job_view', job_id=rec.new.job_id) }}">{{ rec.new.job_id }}</a><br>
+          <span class="muted">{{ rec.new.filename }}</span></td>
+    </tr>
+    <tr><th>重量格（kg，逐档注入）</th>
+      <td class="mono">{{ rec.old.weight_label }}</td>
+      <td class="mono">{{ rec.new.weight_label }}</td></tr>
+    <tr><th>汇总克重公式格</th>
+      <td class="mono">{{ rec.old.formula_label }}</td>
+      <td class="mono">{{ rec.new.formula_label }}</td></tr>
+  </table>
+</div>
+
+{% if rec.passed %}
+<div class="card">
+  <h2>逐档核对明细（每档两边精确相等）</h2>
+  <p class="muted">秤档（克）即秤的读数；注入重量 = 档值 ÷ 1000 kg。下表列出全部通过的秤档。</p>
+  <div class="tier-grid">
+    {% for t in rec.tiers %}<span>{{ t }}</span>{% endfor %}
+  </div>
+  <p style="margin-top:14px;">
+    <a class="btn" href="{{ url_for('job_view', job_id=rec.old.job_id) }}">去旧任务页试算并查看换模板提示</a>
+    <a class="btn secondary" href="{{ url_for('verify_page') }}">发起新的核对</a>
+  </p>
+  <p class="muted">提示规则：在旧任务页把所核重量改成任一通过秤档对应的千克值（如 {{ rec.params.lower_g / 1000 }} kg 起），
+     且该任务其余重量格保持源簿值，克重项旁即会提示可换用哪份新模板。</p>
+</div>
+{% else %}
+<div class="card">
+  <h2>最小异常读数与两边结果</h2>
+  <table>
+    <tr><th style="width:160px;">异常秤档</th>
+        <td><b class="mono" style="font-size:15px;">{{ rec.first_bad_tier_g }} g</b>
+            （注入重量 <b class="mono">{{ rec.tier_kg }} kg</b>）</td></tr>
+    <tr><th>旧侧克重 / 出错格址</th>
+      <td>
+        {% if rec.old.state == 'ok' %}
+          克重 = <b class="mono" style="font-size:15px;">{{ rec.old.value }}</b>
+        {% else %}
+          <span class="badge bad">计算出错</span>
+          出错格址 <code class="mono">{{ rec.old.cell }}</code>
+          <div class="muted">{{ rec.old.message }}</div>
+        {% endif %}
+      </td></tr>
+    <tr><th>新侧克重 / 出错格址</th>
+      <td>
+        {% if rec.new.state == 'ok' %}
+          克重 = <b class="mono" style="font-size:15px;">{{ rec.new.value }}</b>
+        {% else %}
+          <span class="badge bad">计算出错</span>
+          出错格址 <code class="mono">{{ rec.new.cell }}</code>
+          <div class="muted">{{ rec.new.message }}</div>
+        {% endif %}
+      </td></tr>
+  </table>
+  <p class="muted" style="margin-top:10px;">
+    核对在第一个异常档停止（秤档按从小到大扫描，故该档即最小异常读数）。
+    请检查两边所选单元格是否对应同一卷布、模板公式/参数是否一致，或调整秤量范围后重新核对。
+  </p>
+  <p>
+    <a class="btn" href="{{ url_for('verify_page') }}">返回修改选择/参数重新核对</a>
+    <a class="btn secondary" href="{{ url_for('job_view', job_id=rec.old.job_id) }}">打开旧任务页</a>
+    <a class="btn secondary" href="{{ url_for('job_view', job_id=rec.new.job_id) }}">打开新任务页</a>
+  </p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>记录保留说明</h2>
+  <p class="muted" style="margin-bottom:0;line-height:1.7;">
+    本记录是最近一次<b>完整</b>核对（含未通过的明确结果）。录入有误或核对中断时不会覆盖它，
+    旧任务页始终展示最近记录。任一被引用任务重新分析后，本记录自动标记失效，
+    旧任务页的换模板提示同步关闭，须重新核对通过后才恢复。
+  </p>
+</div>
+{% endblock %}

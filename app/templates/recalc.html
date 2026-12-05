@@ -2,6 +2,10 @@
 {% block body %}
 <div class="card">
   <h2>重算结果（无 JS 时的备用页面）</h2>
+  {% if hint %}
+  <div class="hint-box" style="margin-bottom:14px;">{{ hint.message }}
+    <br><a href="{{ url_for('job_view', job_id=job_id) }}">返回任务页查看</a></div>
+  {% endif %}
   <table>
     <tr><th>单元格</th><th>重算后数值</th></tr>
     {% for key, val in payload.results.items() %}

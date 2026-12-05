@@ -3,19 +3,24 @@
 <div class="card">
   <h2>为 <span class="mono">{{ filename }}</span> 选择汇总页与可改重量格</h2>
   <form method="post" action="{{ url_for('do_analyze', job_id=job_id) }}">
+    <input type="hidden" name="original_filename" value="{{ original_filename or filename }}">
     <p><label>汇总页（导出时完整保留该页）
       <select name="summary_sheet" required>
-        {% for s in sheets %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+        {% for s in sheets %}<option value="{{ s }}" {% if s == prefill_summary %}selected{% endif %}>{{ s }}</option>{% endfor %}
       </select>
     </label></p>
     <p><label>可改的重量格（每行一个，支持 <code>A1</code>、<code>Sheet1!B2</code> 写法，多个汇总项可指向同一格）
       <textarea name="weight_cells" rows="6"
         placeholder="例如（默认取所选汇总页）：&#10;C2&#10;C3&#10;或跨页：明细!E2"
-        style="width:100%;padding:8px;font-family:ui-monospace,monospace;font-size:13px;"></textarea>
+        style="width:100%;padding:8px;font-family:ui-monospace,monospace;font-size:13px;">{{ prefill_weights or '' }}</textarea>
     </label></p>
-    <button type="submit">开始分析</button>
-    <a class="btn secondary" href="{{ url_for('index') }}">返回</a>
+    <button type="submit">{% if prefill_summary %}重新分析（覆盖本任务）{% else %}开始分析{% endif %}</button>
+    <a class="btn secondary" href="{{ url_for('index') }}">返回首页</a>
+    {% if prefill_summary %}
+    <a class="btn secondary" href="{{ url_for('job_view', job_id=job_id) }}">取消，返回任务页</a>
+    {% endif %}
   </form>
-  <p class="muted">重量格必须是数值格，不能是公式或文本；分析后会展示完整问题清单。</p>
+  <p class="muted">重量格必须是数值格，不能是公式或文本；分析后会展示完整问题清单。
+    重新分析会使引用本任务的新旧模板核对记录失效，需重新核对通过后才恢复换模板提示。</p>
 </div>
 {% endblock %}

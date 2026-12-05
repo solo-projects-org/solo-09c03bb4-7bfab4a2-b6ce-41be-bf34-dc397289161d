@@ -5,38 +5,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}布卷复称重算工具{% endblock %}</title>
   <style>
-    :root { --line:#d9d9d9; --bg:#f5f7fa; --blue:#1f5fa8; --red:#c0392b; --green:#1e7e34; }
+    :root { --line:#d9d9d9; --bg:#f5f7fa; --blue:#1f5fa8; --red:#c0392b; --green:#1e7e34; --amber:#b9770e; }
     * { box-sizing: border-box; }
     body { margin:0; font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
            color:#222; background:var(--bg); }
     header { background:var(--blue); color:#fff; padding:14px 24px; }
+    header .headrow { max-width:1080px; margin:0 auto; display:flex; align-items:baseline;
+                      justify-content:space-between; gap:16px; flex-wrap:wrap; }
     header a { color:#fff; text-decoration:none; }
+    header nav a { margin-left:18px; font-size:14px; opacity:.92; }
+    header nav a:hover { opacity:1; text-decoration:underline; }
     main { max-width:1080px; margin:24px auto; padding:0 16px; }
     .card { background:#fff; border:1px solid var(--line); border-radius:8px;
             padding:20px 24px; margin-bottom:20px; }
     h1 { font-size:20px; margin:0; } h2 { font-size:16px; margin:0 0 12px; }
+    h3 { font-size:14px; margin:16px 0 8px; }
     table { border-collapse:collapse; width:100%; font-size:13px; }
-    th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+    th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
     th { background:#eef2f7; }
-    input[type=text],input[type=number],select {
+    input[type=text],input[type=number],select,textarea {
       width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:5px; font-size:13px; }
     button,.btn { display:inline-block; background:var(--blue); color:#fff; border:0;
       border-radius:5px; padding:9px 20px; font-size:14px; cursor:pointer; text-decoration:none; }
-    button.secondary { background:#6b7785; }
+    button.secondary,.btn.secondary { background:#6b7785; }
+    button.small,.btn.small { padding:4px 12px; font-size:12px; }
     .flash { border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:13px; }
     .flash.error { background:#fdecea; border:1px solid #f5c6cb; color:var(--red); }
     .flash.ok { background:#e8f5ec; border:1px solid #b7dfc1; color:var(--green); }
-    .badge { display:inline-block; border-radius:10px; padding:1px 10px; font-size:12px; }
+    .badge { display:inline-block; border-radius:10px; padding:1px 10px; font-size:12px; white-space:nowrap; }
     .badge.bad { background:#fdecea; color:var(--red); }
     .badge.ok { background:#e8f5ec; color:var(--green); }
+    .badge.warn { background:#fdf3e0; color:var(--amber); }
     .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
     .muted { color:#777; font-size:12px; }
     .num { text-align:right; }
     code { background:#f0f2f5; padding:1px 5px; border-radius:3px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    @media (max-width: 820px) { .two-col { grid-template-columns:1fr; } }
+    .side-box { border:1px solid var(--line); border-radius:8px; padding:14px 16px; background:#fbfcfe; }
+    .side-box.old { border-top:3px solid #6b7785; }
+    .side-box.new { border-top:3px solid var(--blue); }
+    .hint-box { margin-top:6px; padding:8px 10px; border-radius:6px; font-size:12.5px;
+                background:#e8f5ec; border:1px solid #b7dfc1; color:var(--green); }
+    .hint-box.stale { background:#fdf3e0; border-color:#ecd9a8; color:var(--amber); }
+    .tier-grid { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+    .tier-grid span { font-family:ui-monospace,monospace; font-size:11px; background:#eef2f7;
+                      border:1px solid var(--line); border-radius:4px; padding:1px 6px; }
   </style>
 </head>
 <body>
-<header><h1><a href="{{ url_for('index') }}">布卷复称 · 离线工作簿重量修改与克重重算</a></h1></header>
+<header>
+  <div class="headrow">
+    <h1><a href="{{ url_for('index') }}">布卷复称 · 离线工作簿重量修改与克重重算</a></h1>
+    <nav>
+      <a href="{{ url_for('index') }}">任务首页</a>
+      <a href="{{ url_for('verify_page') }}">新旧模板克重核对</a>
+    </nav>
+  </div>
+</header>
 <main>
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, msg in messages %}

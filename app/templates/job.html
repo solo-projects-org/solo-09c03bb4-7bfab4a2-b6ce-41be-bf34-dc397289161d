@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block body %}
 <div class="card">
-  <h2>任务 {{ job_id }} ｜ 汇总页：{{ r.summary_sheet }}</h2>
+  <h2>任务 {{ job_id }} ｜ 汇总页：{{ r.summary_sheet }}
+    <a class="btn secondary small" href="{{ url_for('reanalyze_form', job_id=job_id) }}"
+       style="float:right;">重新分析（换汇总页/重量格）</a>
+  </h2>
   <p class="muted">源文件路径：<span class="mono">{{ r.source_path }}</span></p>
   {% if blocked %}
     <p><span class="badge bad">存在阻断性问题（{{ r.problems|length }} 项），本次导出已退回</span></p>
@@ -9,6 +12,53 @@
     <p><span class="badge ok">校验通过，可修改重量并重算导出</span></p>
   {% endif %}
 </div>
+
+{% if verify_rec %}
+{% set affected_keys = affected | map(attribute='key') | list %}
+<div class="card" style="border-left:4px solid {% if verify_rec.passed and verify_fresh %}var(--green){% else %}var(--amber){% endif %};">
+  <h2>新旧模板核对记录（最近一次完整核对 · 显示于旧任务页）
+    {% if verify_rec.passed %}
+      {% if verify_fresh %}<span class="badge ok">核对通过 · 记录有效</span>
+      {% else %}<span class="badge warn">核对曾通过，但任务已重新分析 · 记录已失效，提示已关闭</span>{% endif %}
+    {% else %}
+      <span class="badge bad">核对未通过（最小异常 {{ verify_rec.first_bad_tier_g }} g）</span>
+      {% if not verify_fresh %}<span class="badge warn">记录已失效</span>{% endif %}
+    {% endif %}
+  </h2>
+  <table>
+    <tr><th style="width:110px;">核对时间</th><td>{{ verify_rec.created_at }}</td>
+        <th style="width:110px;">秤档参数</th>
+        <td class="mono">{{ verify_rec.params.lower_g }}–{{ verify_rec.params.upper_g }} g，
+            分度 {{ verify_rec.params.step_g }} g（{{ verify_rec.tiers_total }} 档）</td></tr>
+    <tr><th>本旧任务所选</th>
+        <td>重量格 <code>{{ verify_rec.old.weight_label }}</code> ｜ 克重格 <code>{{ verify_rec.old.formula_label }}</code></td>
+        <th>对照的新模板</th>
+        <td><a href="{{ url_for('job_view', job_id=verify_rec.new.job_id) }}">{{ verify_rec.new.job_id }}</a>
+            （{{ verify_rec.new.filename }}）<br>
+            重量格 <code>{{ verify_rec.new.weight_label }}</code> ｜ 克重格 <code>{{ verify_rec.new.formula_label }}</code>
+            <a class="btn small" href="{{ url_for('verify_latest') }}">核对明细</a></td></tr>
+    {% if not verify_rec.passed %}
+    <tr><th>最小异常读数</th>
+        <td colspan="3" style="font-size:13px;">
+          <b class="mono">{{ verify_rec.first_bad_tier_g }} g</b>（{{ verify_rec.tier_kg }} kg）｜
+          旧侧：{% if verify_rec.old.state == 'ok' %}克重 <b class="mono">{{ verify_rec.old.value }}</b>
+            {% else %}<span class="badge bad">{{ verify_rec.old.cell }}</span> {{ verify_rec.old.message }}{% endif %}
+          ｜新侧：{% if verify_rec.new.state == 'ok' %}克重 <b class="mono">{{ verify_rec.new.value }}</b>
+            {% else %}<span class="badge bad">{{ verify_rec.new.cell }}</span> {{ verify_rec.new.message }}{% endif %}
+        </td></tr>
+    {% endif %}
+  </table>
+  <p style="margin:10px 0 0;">
+    <a class="btn small" href="{{ url_for('verify_page') }}">重新发起核对</a>
+    {% if verify_rec.passed and verify_fresh %}
+    <span class="muted">在下方把 <code>{{ verify_rec.old.weight_label }}</code> 改成通过秤档对应的千克值
+      （如 {{ (verify_rec.params.lower_g / 1000)|round(2) }} kg 的整数分度档），其余重量保持源值，重算后克重项旁会提示可换用的新模板。</span>
+    {% elif not verify_fresh %}
+    <span class="hint-box stale" style="display:inline-block;">相关任务已重新分析，换模板提示已关闭；请重新核对通过后恢复。</span>
+    {% endif %}
+  </p>
+</div>
+{% endif %}
 
 {% if r.problems %}
 <div class="card">
@@ -32,10 +82,11 @@
   <h2>复称改重量</h2>
   <form id="recalc-form" method="post" action="{{ url_for('do_recalc', job_id=job_id) }}">
     <table>
-      <tr><th>重量格</th><th>原重量</th><th>新重量</th></tr>
+      <tr><th>重量格</th><th>原重量(kg)</th><th>新重量(kg)</th></tr>
       {% for w in weights %}
       <tr>
-        <td class="mono">{{ w.key }}</td>
+        <td class="mono">{{ w.key }}{% if verify_rec and w.key == verify_rec.old.weight_label %}
+          <span class="badge ok">本次核对格</span>{% endif %}</td>
         <td class="num mono">{{ w.current }}</td>
         <td><input type="number" step="any" min="0" name="w_{{ w.key }}"
                    value="{{ w.current }}" data-weight="{{ w.key }}"></td>
@@ -51,19 +102,31 @@
 <div class="card">
   <h2>随重量联动的公式（克重等）</h2>
   <table>
-    <tr><th>单元格</th><th>原公式</th><th>原值</th><th>重算后</th></tr>
+    <tr><th>单元格</th><th>原公式</th><th>原值</th><th>重算后</th><th style="width:32%;">换模板核对提示</th></tr>
     <tbody id="affected-body">
     {% for a in affected %}
     <tr data-cell="{{ a.key }}">
-      <td class="mono">{{ a.key }}</td>
+      <td class="mono">{{ a.key }}{% if checked_key and a.key == checked_key %}
+        <br><span class="badge ok">所核对克重项</span>{% endif %}</td>
       <td class="mono">{{ a.formula }}</td>
       <td class="num mono old">{{ a.current }}</td>
-      <td class="num mono new" id="new-{{ a.key }}">{{ a.current }}</td>
+      <td class="num mono new">{{ a.current }}</td>
+      <td><span class="js-hint" data-hint-key="{{ a.key }}">
+        {% if verify_hint and a.key == checked_key %}<div class="hint-box">{{ verify_hint.message }}</div>{% endif %}
+      </span></td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
-  <p class="muted">仅列出依赖重量格的公式；其他跨页引用在导出时折成源簿已算好的数值。</p>
+  {% if checked_key and checked_key not in affected_keys %}
+  <div class="hint-box stale" style="margin-top:12px;">
+    本次核对的克重格 <code class="mono">{{ checked_key }}</code> 不在当前重量联动表中
+    （它不依赖本任务已选的重量格）；试算提示将在重算响应中按该格返回。
+    <span class="js-hint" data-hint-key="{{ checked_key }}"></span>
+  </div>
+  {% endif %}
+  <p class="muted">仅列出依赖重量格的公式；其他跨页引用在导出时折成源簿已算好的数值。
+     换模板提示仅在最近核对通过、记录有效、所核重量恰在通过秤档且其余重量为源簿值时出现。</p>
 </div>
 
 <div class="card">
@@ -91,6 +154,18 @@ function fmt(v) {
   if (v === null || v === undefined) return '';
   return (Math.round(v * 1e6) / 1e6).toString();
 }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function renderHint(hint) {
+  document.querySelectorAll('.js-hint').forEach(el => {
+    if (hint && el.dataset.hintKey === hint.old_formula_label) {
+      el.innerHTML = `<div class="hint-box">${escapeHtml(hint.message)}</div>`;
+    } else {
+      el.innerHTML = '';
+    }
+  });
+}
 document.getElementById('recalc-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   syncExportInputs();
@@ -107,6 +182,7 @@ document.getElementById('recalc-form').addEventListener('submit', async (ev) => 
       const cell = tr.querySelector('.new');
       if (key in data.results) cell.textContent = fmt(data.results[key]);
     });
+    renderHint(data.hint || null);
   } finally {
     btn.disabled = false; btn.textContent = '重算（页面联动预览）';
   }

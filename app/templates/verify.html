@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}新旧模板克重核对 · 布卷复称工具{% endblock %}
+{% block body %}
+
+{% if rec %}
+<div class="card">
+  <h2>最近一次完整核对
+    {% if rec.passed %}<span class="badge ok">全部秤档一致 · 通过</span>
+    {% else %}<span class="badge bad">存在异常读数 · 未通过</span>{% endif %}
+    {% if rec_fresh %}<span class="badge ok">任务未重新分析 · 记录有效</span>
+    {% else %}<span class="badge warn">相关任务已重新分析 · 记录已失效，须重新核对</span>{% endif %}
+  </h2>
+  <table>
+    <tr><th>核对时间</th><td>{{ rec.created_at }}</td>
+        <th>秤档参数（克）</th>
+        <td class="mono">下限 {{ rec.params.lower_g }} ｜ 上限 {{ rec.params.upper_g }} ｜ 分度 {{ rec.params.step_g }}
+          （共 {{ rec.tiers_total }} 档）</td></tr>
+    <tr><th>旧任务</th>
+        <td><a href="{{ url_for('job_view', job_id=rec.old.job_id) }}">{{ rec.old.job_id }}</a>
+          <span class="muted">{{ rec.old.filename }}</span><br>
+          重量格 <code>{{ rec.old.weight_label }}</code> ｜ 克重格 <code>{{ rec.old.formula_label }}</code></td>
+        <th>新任务</th>
+        <td><a href="{{ url_for('job_view', job_id=rec.new.job_id) }}">{{ rec.new.job_id }}</a>
+          <span class="muted">{{ rec.new.filename }}</span><br>
+          重量格 <code>{{ rec.new.weight_label }}</code> ｜ 克重格 <code>{{ rec.new.formula_label }}</code></td></tr>
+    {% if not rec.passed %}
+    <tr><th>最小异常读数</th>
+        <td colspan="3"><b class="mono">{{ rec.first_bad_tier_g }} g</b>
+          （折合 {{ rec.tier_kg }} kg）；
+          旧侧：{% if rec.old.state == 'ok' %}克重 <b class="mono">{{ rec.old.value }}</b>
+            {% else %}<span class="badge bad">出错 {{ rec.old.cell }}</span> {{ rec.old.message }}{% endif %}
+          ；新侧：{% if rec.new.state == 'ok' %}克重 <b class="mono">{{ rec.new.value }}</b>
+            {% else %}<span class="badge bad">出错 {{ rec.new.cell }}</span> {{ rec.new.message }}{% endif %}</td></tr>
+    {% endif %}
+  </table>
+  <p style="margin-bottom:0;">
+    <a class="btn small" href="{{ url_for('verify_latest') }}">查看本次核对明细</a>
+    <a class="btn small secondary" href="{{ url_for('job_view', job_id=rec.old.job_id) }}">打开旧任务页（试算并看换模板提示）</a>
+  </p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>新旧复称模板 · 同卷布克重逐档核对</h2>
+  <p class="muted" style="line-height:1.7;">
+    先在首页分别上传旧、新两份模板并完成分析（任务页显示“校验通过”）。
+    这里从<b>旧任务</b>和<b>新任务</b>各选一个可改重量格（两边重量格均按 <b>千克</b> 注入）
+    和一个汇总克重公式格；再填写整数克秤量的下限、上限与分度（范围 0–100000 g，分度须大于 0）。
+    秤档从下限起每隔一个分度取一档，直到下一档超过上限；其余输入一律沿用各自源簿，
+    公式与十进制数值按<b>精确值</b>运算。每档两边都能算且克重相等才通过。
+  </p>
+
+  {% if not jobs %}
+  <div class="flash error">当前没有可参与核对的任务：请先在首页上传两份对照样表
+    （<code>sample_template_old.xlsx</code>、<code>sample_template_new.xlsx</code>）并分别完成分析。</div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('verify_run') }}" id="verify-form">
+    <div class="two-col">
+      <div class="side-box old">
+        <h3>① 旧模板任务（换表前）</h3>
+        <p><label>旧复称任务
+          <select name="old_job" id="old-job" required>
+            <option value="">— 请选择旧任务 —</option>
+            {% for j in jobs %}
+            <option value="{{ j.id }}" {% if j.id == preselect_old %}selected{% endif %}>
+              {{ j.id }} ｜ {{ j.filename }} ｜ 汇总页：{{ j.summary }}
+            </option>
+            {% endfor %}
+          </select>
+        </label></p>
+        <p><label>可改重量格（千克）
+          <select name="old_weight" id="old-weight" required></select>
+        </label></p>
+        <p><label>汇总克重公式格
+          <select name="old_formula" id="old-formula" required></select>
+        </label></p>
+        <div class="muted mono" id="old-formula-text" style="word-break:break-all;"></div>
+      </div>
+
+      <div class="side-box new">
+        <h3>② 新模板任务（供应商换表后）</h3>
+        <p><label>新复称任务
+          <select name="new_job" id="new-job" required>
+            <option value="">— 请选择新任务 —</option>
+            {% for j in jobs %}
+            <option value="{{ j.id }}" {% if j.id == preselect_new %}selected{% endif %}>
+              {{ j.id }} ｜ {{ j.filename }} ｜ 汇总页：{{ j.summary }}
+            </option>
+            {% endfor %}
+          </select>
+        </label></p>
+        <p><label>可改重量格（千克）
+          <select name="new_weight" id="new-weight" required></select>
+        </label></p>
+        <p><label>汇总克重公式格
+          <select name="new_formula" id="new-formula" required></select>
+        </label></p>
+        <div class="muted mono" id="new-formula-text" style="word-break:break-all;"></div>
+      </div>
+    </div>
+
+    <h3>③ 秤量档位（整数克）</h3>
+    <div class="two-col" style="grid-template-columns:repeat(3,1fr);">
+      <p><label>下限（g，0–100000）
+        <input type="number" name="lower_g" id="lower-g" min="0" max="100000" step="1"
+               inputmode="numeric" value="{{ default_spec.lower_g }}" required>
+      </label></p>
+      <p><label>上限（g，0–100000）
+        <input type="number" name="upper_g" id="upper-g" min="0" max="100000" step="1"
+               inputmode="numeric" value="{{ default_spec.upper_g }}" required>
+      </label></p>
+      <p><label>分度（g，&gt; 0）
+        <input type="number" name="step_g" id="step-g" min="1" max="100000" step="1"
+               inputmode="numeric" value="{{ default_spec.step_g }}" required>
+      </label></p>
+    </div>
+    <p class="muted" id="tier-preview"></p>
+
+    <p style="margin-top:16px;">
+      <button type="submit" id="run-btn">开始逐档核对</button>
+      <a class="btn secondary" href="{{ url_for('index') }}">返回首页上传</a>
+    </p>
+    <p class="muted">录入有误或核对中断时，不会覆盖最近一次完整核对记录；记录会显示在旧任务页。</p>
+  </form>
+</div>
+
+<script>
+const JOBS = {{ jobs_json | safe }};
+const SIDES = [
+  { job: 'old-job', weight: 'old-weight', formula: 'old-formula', ftext: 'old-formula-text',
+    preselect: {{ preselect_old | tojson }} },
+  { job: 'new-job', weight: 'new-weight', formula: 'new-formula', ftext: 'new-formula-text',
+    preselect: {{ preselect_new | tojson }} },
+];
+
+function jobById(id) { return JOBS.find(j => j.id === id); }
+
+function fillSelect(sel, items, valueFn, labelFn, preferred) {
+  const prev = sel.value;
+  sel.innerHTML = '';
+  if (!items.length) {
+    const o = document.createElement('option');
+    o.value = ''; o.textContent = '（该任务没有可选单元格）';
+    sel.appendChild(o);
+    return;
+  }
+  items.forEach(it => {
+    const o = document.createElement('option');
+    o.value = valueFn(it);
+    o.textContent = labelFn(it);
+    sel.appendChild(o);
+  });
+  if (preferred && Array.from(sel.options).some(o => o.value === preferred)) {
+    sel.value = preferred;
+  } else if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+    sel.value = prev;
+  }
+}
+
+function refreshSide(cfg, keep) {
+  const jobSel = document.getElementById(cfg.job);
+  const wSel = document.getElementById(cfg.weight);
+  const fSel = document.getElementById(cfg.formula);
+  const j = jobById(jobSel.value);
+  if (!j) {
+    wSel.innerHTML = '<option value="">— 先选任务 —</option>';
+    fSel.innerHTML = '<option value="">— 先选任务 —</option>';
+    document.getElementById(cfg.ftext).textContent = '';
+    return;
+  }
+  fillSelect(wSel, j.weights, w => w.key,
+    w => `${w.key}（源值 ${w.current === null || w.current === undefined ? '空' : w.current} kg）`);
+  // 克重格优先默认选中表头含“克重”的第一个公式格
+  const gramFirst = j.formulas.find(f => f.gram);
+  fillSelect(fSel, j.formulas, f => f.key,
+    f => `${f.gram ? '★ ' : ''}${f.key}  ${f.formula}` ,
+    keep ? fSel.value : (gramFirst ? gramFirst.key : null));
+  updateFormulaText(cfg);
+}
+
+function updateFormulaText(cfg) {
+  const fSel = document.getElementById(cfg.formula);
+  const j = jobById(document.getElementById(cfg.job).value);
+  const f = j && j.formulas.find(x => x.key === fSel.value);
+  document.getElementById(cfg.ftext).textContent = f ? ('公式：' + f.formula) : '';
+}
+
+SIDES.forEach(cfg => {
+  const jobSel = document.getElementById(cfg.job);
+  jobSel.addEventListener('change', () => refreshSide(cfg, false));
+  document.getElementById(cfg.formula).addEventListener('change', () => updateFormulaText(cfg));
+  refreshSide(cfg, false);
+});
+
+function tierPreview() {
+  const lo = parseInt(document.getElementById('lower-g').value, 10);
+  const hi = parseInt(document.getElementById('upper-g').value, 10);
+  const st = parseInt(document.getElementById('step-g').value, 10);
+  const el = document.getElementById('tier-preview');
+  if ([lo, hi, st].some(Number.isNaN)) { el.textContent = ''; return; }
+  if (st <= 0 || lo < 0 || hi > 100000 || lo > hi) {
+    el.textContent = '请满足：0 ≤ 下限 ≤ 上限 ≤ 100000，分度为正整数。';
+    return;
+  }
+  const n = Math.floor((hi - lo) / st) + 1;
+  el.textContent = `将核对 ${n} 个秤档：${lo}、${lo + st}、…、不超过 ${hi} 的最后一档（每档注入重量 = 档值/1000 kg）。`;
+}
+['lower-g','upper-g','step-g'].forEach(id =>
+  document.getElementById(id).addEventListener('input', tierPreview));
+tierPreview();
+
+document.getElementById('verify-form').addEventListener('submit', (ev) => {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true; btn.textContent = '逐档核对中…（大档位量可能需要数秒）';
+});
+</script>
+{% endblock %}

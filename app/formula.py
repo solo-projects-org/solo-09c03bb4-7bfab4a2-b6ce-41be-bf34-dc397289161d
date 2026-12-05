@@ -64,6 +64,8 @@ class Token:
 @dataclass
 class Num:
     value: float
+    # 公式中十进制数的原始文本（如 "0.085"、"2.5e1"），供 Decimal 精确运算使用
+    text: str = ""
 
 
 @dataclass
@@ -221,7 +223,7 @@ class _Parser:
             return node
         if tok.kind == "num":
             self.take()
-            return Num(tok.number)
+            return Num(tok.number, tok.text)
         if tok.kind == "sheetprefix":
             self.take()
             next_tok = self.peek()
